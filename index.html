@@ -59,13 +59,13 @@
                 height: auto;
             }
             .a4-page {
-                /* 画面幅（375pxなど）に合わせて scale を動的に設定（JavaScriptで後から微調整） */
-                transform: scale(calc(100vw / 225)); /* ほぼ画面幅に収まる倍率 */
+                /* 画面幅に合わせて scale を動的に設定（JavaScriptで後から微調整） */
+                transform: scale(calc(100vw / 225)); 
                 margin-bottom: calc(-297mm * (1 - (100vw / 225))); /* 縮小時に下にできる空白を消す */
             }
         }
 
-        /* --- 印刷・PDF保存時の専用設定（非常に重要） --- */
+        /* --- 印刷・PDF保存時の専用設定 --- */
         @media print {
             @page {
                 size: A4 portrait;
@@ -109,7 +109,7 @@
             <div class="flex items-center gap-2">
                 <div class="relative flex-grow">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 text-xs font-bold">U</span>
-                    <input type="number" id="idInput" value="282500" placeholder="6桁のIDを入力" 
+                    <input type="number" id="idInput" value="" placeholder="ここに6桁のIDを入力" 
                            class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
                            oninput="updateLinks(this.value)">
                 </div>
@@ -142,13 +142,13 @@
             <!-- 登録URL（ハイライト枠） -->
             <div class="bg-blue-50 border border-dashed border-blue-300 rounded-lg p-3 text-center my-2">
                 <p class="text-xs font-bold text-slate-700 mb-1">👉 公式カタログ作成リンク</p>
-                <a href="https://member.estlela.jp/U282500" id="linkA" target="_blank" 
-                   class="text-blue-600 font-bold underline text-sm break-all hover:text-blue-800">
-                    https://member.estlela.jp/U282500
+                <a href="javascript:void(0)" id="linkA" target="_blank" 
+                   class="text-slate-400 font-bold text-sm break-all pointer-events-none">
+                    https://member.estlela.jp/U[ここに6桁のIDを入力]
                 </a>
             </div>
 
-            <!-- 登録手順（2x2の美しいグリッドレイアウト） -->
+            <!-- 登録手順（2x2のグリッドレイアウト） -->
             <div>
                 <h3 class="text-xs font-bold text-blue-600 border-b border-slate-200 pb-1 mb-2">▼ 登録手順</h3>
                 <div class="grid grid-cols-2 gap-3">
@@ -198,9 +198,9 @@
             <!-- 下部：再アピール用登録URL（グリーンハイライト） -->
             <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3 text-center">
                 <p class="text-xs font-bold text-emerald-800 mb-1">👇 公式カタログ作成はこちら</p>
-                <a href="https://member.estlela.jp/U282500" id="linkB" target="_blank" 
-                   class="text-emerald-700 font-bold underline text-sm break-all hover:text-emerald-900">
-                    https://member.estlela.jp/U282500
+                <a href="javascript:void(0)" id="linkB" target="_blank" 
+                   class="text-slate-400 font-bold text-sm break-all pointer-events-none">
+                    https://member.estlela.jp/U[ここに6桁のIDを入力]
                 </a>
             </div>
 
@@ -211,19 +211,33 @@
     <script>
         // 1. 入力されたIDをリアルタイムでURLに反映する処理
         function updateLinks(idValue) {
-            // 空白だった場合はデフォルトのIDにする
-            const finalId = idValue.trim() !== "" ? idValue.trim() : "282500";
-            const targetUrl = "https://member.estlela.jp/U" + finalId;
-            
-            // A4内の2つのリンクを書き換える
+            const trimmedId = idValue.trim();
             const linkA = document.getElementById("linkA");
             const linkB = document.getElementById("linkB");
-            
-            linkA.href = targetUrl;
-            linkA.innerText = targetUrl;
-            
-            linkB.href = targetUrl;
-            linkB.innerText = targetUrl;
+
+            if (trimmedId === "") {
+                // 入力がない場合、プレースホルダー表記にしてリンクを無効化
+                const placeholderUrl = "https://member.estlela.jp/U[ここに6桁のIDを入力]";
+                
+                linkA.href = "javascript:void(0)";
+                linkA.innerText = placeholderUrl;
+                linkA.className = "text-slate-400 font-bold text-sm break-all pointer-events-none";
+
+                linkB.href = "javascript:void(0)";
+                linkB.innerText = placeholderUrl;
+                linkB.className = "text-slate-400 font-bold text-sm break-all pointer-events-none";
+            } else {
+                // 有効な入力がある場合、リンクをアクティブ化しスタイルを適用
+                const targetUrl = "https://member.estlela.jp/U" + trimmedId;
+                
+                linkA.href = targetUrl;
+                linkA.innerText = targetUrl;
+                linkA.className = "text-blue-600 font-bold underline text-sm break-all hover:text-blue-800";
+
+                linkB.href = targetUrl;
+                linkB.innerText = targetUrl;
+                linkB.className = "text-emerald-700 font-bold underline text-sm break-all hover:text-emerald-900";
+            }
         }
 
         // 2. スマホの画面幅に合わせてA4プレビューの縮小倍率を極限までピッタリ調整する
