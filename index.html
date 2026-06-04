@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>エステレラ公式カタログ案内 PDFジェネレーター</title>
+    <!-- Google Fonts の読み込み -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome アイコン -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* ==========================================================================
+           1. SETUP & THEME VARIABLES (A4用紙の机上プレビュー)
+           ========================================================================== */
+        :root {
+            --primary-blue: #1d4ed8;
+            --light-blue: #eff6ff;
+            --accent-blue: #3b82f6;
+            --text-dark: #1e293b;
+            --text-muted: #475569;
+            --warning-yellow: #fef3c7;
+            --warning-border: #fcd34d;
+            --warning-text: #78350f;
+            --bg-canvas: #f1f5f9; /* 画面表示時の背景色（机のイメージ） */
+            --bg-page: #ffffff;   /* A4用紙の背景色 */
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* ==========================================================================
+           2. CONTROL PANEL (印刷時には完全に非表示になる設定エリア)
+           ========================================================================== */
+        .control-panel {
+            width: 100%;
+            max-width: 820px;
+            background: #ffffff;
+            border-bottom: 2px solid #e2e8f0;
+            padding: 15px 24px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .input-group label {
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-dark);
+        }
+
+        .input-group input {
+            padding: 10px 14px;
+            border: 2px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 700;
+            width: 140px;
+            text-align: center;
+            color: var(--primary-blue);
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-group input:focus {
+            border-color: var(--accent-blue);
+        }
+
+        .btn-print {
+            background: linear-gradient(135deg, var(--accent-blue), var(--primary-blue));
+            color: #ffffff;
+            border: none;
+            padding: 11px 22px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+            transition: opacity 0.2s;
+        }
+
+        .btn-print:hover {
+            opacity: 0.9;
+        }
+
+        /* ==========================================================================
+           3. A4 PAGE CONTAINER (A4縦サイズ 210mm x 297mm の完全再現)
+           ========================================================================== */
+        .a4-page {
+            width: 210mm;
+            height: 297mm;
+            background-color: var(--bg-page);
+            padding: 16mm 18mm; /* 余白の設定 */
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            margin-bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; /* 要素を上下きれいに配置 */
+            position: relative;
+        }
+
+        /* ==========================================================================
+           4. VISUAL DESIGN (お気に入りのPDFデザインの再現)
+           ========================================================================== */
+        /* ヘッダー */
+        .header {
+            background: linear-gradient(135deg, var(--accent-blue), var(--primary-blue));
+            color: #ffffff;
+            padding: 24px;
+            border-radius: 8px;
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .header h1 {
+            margin: 0 0 6px 0;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .header p {
+            margin: 0;
+            font-size: 15px;
+            opacity: 0.95;
+            font-weight: 500;
+        }
+
+        /* イントロダクション */
+        .intro-box {
+            background-color: #ffffff;
+            border-left: 5px solid var(--accent-blue);
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            border-radius: 0 8px 8px 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+        }
+
+        .intro-box p {
+            margin: 0 0 6px 0;
+            font-size: 13.5px;
+            line-height: 1.5;
+            color: var(--text-dark);
+        }
+        
+        .intro-box p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* セクションタイトル共通 */
+        h2.section-title {
+            font-size: 16px;
+            color: var(--primary-blue);
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 4px;
+            margin-top: 14px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* 登録はこちら */
+        .link-box {
+            background-color: var(--light-blue);
+            border: 1px dashed var(--accent-blue);
+            padding: 14px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+
+        .link-box p {
+            margin: 0 0 6px 0;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--text-dark);
+        }
+
+        .link-box a {
+            color: var(--primary-blue);
+            font-weight: 700;
+            font-size: 16px;
+            text-decoration: underline;
+            word-break: break-all;
+        }
+
+        /* 登録手順 (2列グリッド配置でA4縦スペースを最適化) */
+        .steps-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .step-card {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 12px 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.01);
+        }
+
+        .step-title {
+            font-weight: 700;
+            color: var(--text-dark);
+            font-size: 13.5px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 3px;
+        }
+
+        .step-desc {
+            color: var(--text-muted);
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+
+        /* こんな方におすすめ ＆ 注意事項 (左右2カラムレイアウトの再現) */
+        .bottom-grid {
+            display: grid;
+            grid-template-columns: 1.1fr 0.9fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .recommend-box ul {
+            padding-left: 18px;
+            margin: 6px 0 0 0;
+        }
+
+        .recommend-box li {
+            font-size: 12.5px;
+            margin-bottom: 6px;
+            color: var(--text-dark);
+            line-height: 1.4;
+        }
+
+        .notice-box {
+            background-color: var(--warning-yellow);
+            border: 1px solid var(--warning-border);
+            border-radius: 8px;
+            padding: 12px 14px;
+        }
+
+        .notice-box h3 {
+            margin: 0 0 6px 0;
+            font-size: 13px;
+            color: var(--warning-text);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .notice-box p {
+            margin: 0 0 6px 0;
+            font-size: 11.5px;
+            color: var(--warning-text);
+            line-height: 1.45;
+        }
+        
+        .notice-box p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ==========================================================================
+           5. PRINT STYLES (印刷時にA4 1枚に美しく適合させるための設定)
+           ========================================================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 0; /* ブラウザ標準の余白をリセットし、.a4-page側のpaddingで制御 */
+            }
+
+            body {
+                background-color: #ffffff;
+                padding: 0;
+                margin: 0;
+            }
+
+            .no-print {
+                display: none !important; /* 操作パネルなどを印刷させない */
+            }
+
+            .a4-page {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                width: 210mm !important;
+                height: 297mm !important;
+                padding: 16mm 18mm !important; /* 印刷余白を強制維持 */
+                page-break-after: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 操作パネル (印刷時には自動で消えます) -->
+    <div class="control-panel no-print">
+        <div class="input-group">
+            <label for="id-input"><i class="fa-solid fa-user-gear"></i> エステレラID (6桁):</label>
+            <input type="text" id="id-input" value="282500" maxlength="6" placeholder="282500">
+        </div>
+        <button class="btn-print" onclick="window.print()">
+            <i class="fa-solid fa-file-pdf"></i> PDFとして保存 / 印刷する
+        </button>
+    </div>
+
+    <!-- A4 1枚プレビュー/印刷エリア -->
+    <div class="a4-page">
+        <div>
+            <!-- ヘッダー -->
+            <div class="header">
+                <h1>エステレラ公式カタログ作成✨</h1>
+                <p>たった3分で完了します</p>
+            </div>
+
+            <!-- イントロ説明 -->
+            <div class="intro-box">
+                <p>エステレラの商品カタログを見るためには、かんたんな無料登録が必要です。</p>
+                <p>無理な購入や商品選択は不要ですので、安心してお進みください。</p>
+            </div>
+
+            <!-- 登録リンク -->
+            <h2 class="section-title">▼ 登録はこちら</h2>
+            <div class="link-box">
+                <p>👉 公式カタログ作成リンク</p>
+                <a href="https://member.estlela.jp/U282500" id="dynamic-link-1" target="_blank">https://member.estlela.jp/U282500</a>
+            </div>
+
+            <!-- 登録手順 -->
+            <h2 class="section-title">▼ 登録手順</h2>
+            <div class="steps-grid">
+                <!-- ステップ1 -->
+                <div class="step-card">
+                    <div class="step-title">① メールアドレスを登録</div>
+                    <div class="step-desc">まずはメールアドレスを入力してください。</div>
+                </div>
+                <!-- ステップ2 -->
+                <div class="step-card">
+                    <div class="step-title">② 製品は選ばず「次へ」</div>
+                    <div class="step-desc">商品選択画面が出ても、何も選ばずそのまま次へ進んでください。</div>
+                </div>
+                <!-- ステップ3 -->
+                <div class="step-card">
+                    <div class="step-title">③ 届出住所などを入力</div>
+                    <div class="step-desc">必要事項を入力してください。カタログ作成のための登録です。</div>
+                </div>
+                <!-- ステップ4 -->
+                <div class="step-card">
+                    <div class="step-title">④ 完了</div>
+                    <div class="step-desc">登録が完了すると、エステレラの公式カタログが確認できます。</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- おすすめ ＆ 注意事項 (フッター側下部に固定) -->
+        <div class="bottom-grid">
+            <div class="recommend-box">
+                <h2 class="section-title" style="margin-top: 0;">▼ こんな方におすすめ</h2>
+                <ul class="recommend-list">
+                    <li>エステレラの商品を見てみたい方</li>
+                    <li>美容や健康に関心がある方</li>
+                    <li>まずはカタログだけ確認したい方</li>
+                    <li>購入前に内容を知りたい方</li>
+                </ul>
+            </div>
+            
+            <div class="notice-box">
+                <h3><i class="fa-solid fa-triangle-exclamation"></i> 注意事項</h3>
+                <p>・この登録だけで商品購入にはなりません。製品は選ばずに進めて大丈夫です。</p>
+                <p>・登録は約3分で完了します。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- リアルタイムでIDを差し替えるスクリプト -->
+    <script>
+        const idInput = document.getElementById('id-input');
+        const dynamicLink1 = document.getElementById('dynamic-link-1');
+
+        function updateUrls() {
+            // 入力された文字をトリミング。空っぽならデフォルト「282500」を使用
+            let idValue = idInput.value.trim();
+            if (!idValue) {
+                idValue = "282500";
+            }
+            
+            const newUrl = `https://member.estlela.jp/U${idValue}`;
+            
+            // リンク先と表示文字列を両方とも書き換える
+            dynamicLink1.href = newUrl;
+            dynamicLink1.textContent = newUrl;
+        }
+
+        // 入力するたびに動的に反映させるイベントリスナーを設定
+        idInput.addEventListener('input', updateUrls);
+        
+        // 初期実行
+        updateUrls();
+    </script>
+</body>
+</html>
